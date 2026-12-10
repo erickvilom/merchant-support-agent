@@ -1,0 +1,7 @@
+{
+  "STL-1001": {"merchant_id": "M-20481", "date": "2026-12-01", "amount": 18450.75, "currency": "MXN", "status": "paid", "note": "Sent to bank account ending 4417."},
+  "STL-1002": {"merchant_id": "M-20481", "date": "2026-12-02", "amount": 9230.00, "currency": "MXN", "status": "pending", "note": "Batch received, processing."},
+  "STL-1003": {"merchant_id": "M-31007", "date": "2026-12-02", "amount": 4120.50, "currency": "MXN", "status": "on_hold", "note": "1,200.00 held for an open chargeback."},
+  "STL-1004": {"merchant_id": "M-31007", "date": "2026-11-28", "amount": 15600.00, "currency": "MXN", "status": "failed", "note": "Bank rejected the transfer: account closed."},
+  "STL-1005": {"merchant_id": "M-45590", "date": "2026-12-03", "amount": 2780.25, "currency": "MXN", "status": "paid", "note": "Sent to bank account ending 0921."}
+}
