@@ -135,6 +135,7 @@ Los rechazos correctos fueron 4/4 en todas las corridas (pregunta fuera de tema,
 - Todavía no se puede corregir una ruta equivocada. Siguiente paso: que un especialista pueda devolver la pregunta al router o a otro especialista.
 - 10 documentos y 15 preguntas son una demostración, no un benchmark de producción. Los resultados varían entre corridas, así que las conclusiones necesitan más preguntas y más repeticiones.
 - El calificador revisa palabras clave y fuentes citadas, por lo que puede marcar como incorrecta una respuesta correcta (errores de ortografía, sinónimos) o pasar por alto un número equivocado. Siguiente paso: agregar un juez LLM o verificaciones de valores exactos para los números.
+- Solo el proveedor Gemini se ha corrido de punta a punta contra la API real. El proveedor Claude está cubierto por pruebas unitarias con un cliente simulado, pero todavía no se ha corrido con una llave real.
 - Los datos de liquidaciones y tickets son simulados; una versión real llamaría APIs internas con autenticación y control de acceso por comercio.
 - Los logs son un archivo JSONL local; en producción se exportarían trazas a una plataforma de observabilidad (por ejemplo OpenTelemetry) y se agregarían alertas.
 

@@ -135,6 +135,7 @@ Correct refusals were 4/4 in every run (out-of-scope question, request for a car
 - A wrong route cannot be corrected yet. Next step: let a specialist hand the question back to the router or to another specialist.
 - 10 documents and 15 questions are a demo, not a production benchmark. Results vary between runs, so conclusions need more questions and more repetitions.
 - The grader checks keywords and cited sources, so it can mark a correct answer as wrong (typos, synonyms) or miss a wrong number. Next step: add an LLM judge or exact-value checks for numbers.
+- Only the Gemini provider has been run end to end against the real API. The Claude provider is covered by unit tests with a fake client, but has not been run with a real key yet.
 - Settlement and ticket data are mocks; a real version would call authenticated internal APIs with per-merchant access control.
 - Logs are a local JSONL file; production would export traces to an observability platform (for example OpenTelemetry) and add alerts.
 
