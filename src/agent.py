@@ -13,13 +13,11 @@ Flow for one question:
   5. Check that every cited source was really returned by search_docs (guardrail).
   6. Log latency, tokens, tools used and outcome to logs/requests.jsonl (observability).
 """
-import json
 import time
-
-import anthropic
 
 from src import config
 from src.guardrails import enforce_grounding, redact_pii
+from src.llm import get_provider
 from src.observability import log_request
 from src.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
@@ -45,16 +43,6 @@ ANSWER_SCHEMA = {
     "required": ["answered", "answer", "sources", "language"],
     "additionalProperties": False,
 }
-
-_client = None
-
-
-def get_client() -> anthropic.Anthropic:
-    global _client
-    if _client is None:
-        _client = anthropic.Anthropic()   # reads ANTHROPIC_API_KEY from the environment
-    return _client
-
 
 def run_tool(name: str, args: dict, allowed_tools: set, doc_ids: list | None) -> dict:
     func = TOOL_FUNCTIONS.get(name)
@@ -84,59 +72,39 @@ def run_agent(question: str, specialist: dict | None = None, log: bool = True) -
         tools = [t for t in TOOL_SCHEMAS if t["name"] in specialist["tools"]]
         doc_ids = specialist["docs"]
     allowed_tools = {t["name"] for t in tools}
-    messages = [{"role": "user", "content": clean_question}]
+
     retrieved_doc_ids, used_tools, tool_calls = set(), set(), []
-    usage = {"input_tokens": 0, "output_tokens": 0}
-    result = None
 
-    for _ in range(config.MAX_TOOL_ROUNDS):
-        response = get_client().beta.messages.create(
-            model=config.MODEL,
-            max_tokens=16000,
-            system=system,
-            tools=tools,
-            messages=messages,
-            output_config={"effort": config.EFFORT, "format": {"type": "json_schema", "schema": ANSWER_SCHEMA}},
-            # If the model declines a request, the API retries it on a fallback model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-        usage["input_tokens"] += response.usage.input_tokens
-        usage["output_tokens"] += response.usage.output_tokens
+    def execute(name: str, args: dict) -> dict:
+        """Runs one tool for the model and keeps track of what happened (used by the guardrails)."""
+        output = run_tool(name, dict(args), allowed_tools, doc_ids)
+        used_tools.add(name)
+        tool_calls.append({"tool": name, "input": dict(args)})
+        if name == "search_docs":
+            retrieved_doc_ids.update(r["doc_id"] for r in output.get("results", []))
+        return output
 
-        if response.stop_reason == "refusal":
-            result = {"answered": False, "answer": "I can't help with that request.", "sources": [], "language": "en"}
-            break
+    loop = get_provider().run_tool_loop(
+        system=system,
+        user=clean_question,
+        tools=tools,
+        execute=execute,
+        schema=ANSWER_SCHEMA,
+        max_rounds=config.MAX_TOOL_ROUNDS,
+    )
+    usage = loop.usage
+    result = loop.answer
+    if loop.refused:
+        result = {"answered": False, "answer": "I can't help with that request.", "sources": [], "language": "en"}
+    elif result is None:
+        result = {"answered": False, "answer": "Internal error: invalid answer format.", "sources": [], "language": "en"}
 
-        if response.stop_reason == "tool_use":
-            messages.append({"role": "assistant", "content": response.content})
-            tool_results = []
-            for block in response.content:
-                if block.type != "tool_use":
-                    continue
-                output = run_tool(block.name, block.input, allowed_tools, doc_ids)
-                used_tools.add(block.name)
-                tool_calls.append({"tool": block.name, "input": block.input})
-                if block.name == "search_docs":
-                    retrieved_doc_ids |= {r["doc_id"] for r in output.get("results", [])}
-                tool_results.append({
-                    "type": "tool_result",
-                    "tool_use_id": block.id,
-                    "content": json.dumps(output, ensure_ascii=False),
-                })
-            messages.append({"role": "user", "content": tool_results})   # all results in one message
-            continue
-
-        text = next((b.text for b in response.content if b.type == "text"), "")
-        try:
-            result = json.loads(text)
-        except json.JSONDecodeError:
-            result = {"answered": False, "answer": "Internal error: invalid answer format.", "sources": [], "language": "en"}
-        break
-
-    if result is None:
-        result = {"answered": False, "answer": "I could not finish this request. Please open a ticket.", "sources": [], "language": "en"}
-
+    result = {   # keep only the expected fields, with safe defaults if the model left something out
+        "answered": bool(result.get("answered", False)),
+        "answer": str(result.get("answer", "")),
+        "sources": [str(x) for x in result.get("sources", []) if x],
+        "language": result.get("language", "en"),
+    }
     result = enforce_grounding(result, retrieved_doc_ids, used_tools, result.get("language", "en"))
     result["answer"] = redact_pii(result["answer"])
     result["tool_calls"] = tool_calls

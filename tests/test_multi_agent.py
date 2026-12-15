@@ -4,8 +4,9 @@ from types import SimpleNamespace as NS
 
 from fastapi.testclient import TestClient
 
-from src import agent, config, observability, orchestrator
+from src import config, llm, observability, orchestrator
 from src.agent import run_tool
+from src.llm_anthropic import AnthropicProvider
 from src.retriever import search
 
 USAGE = NS(input_tokens=50, output_tokens=10)
@@ -37,7 +38,7 @@ class FakeMessages:
 def use_fake(monkeypatch, tmp_path, route):
     fake = FakeMessages(route)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(agent, "_client", NS(beta=NS(messages=fake)))
+    monkeypatch.setattr(llm, "_provider", AnthropicProvider(client=NS(beta=NS(messages=fake))))
     return fake
 
 

@@ -71,7 +71,7 @@ def full_eval(mode: str) -> None:
     cost = total_in / 1e6 * config.PRICE_PER_MTOK["input"] + total_out / 1e6 * config.PRICE_PER_MTOK["output"]
     summary = [
         f"Mode: {'multi-agent (router + specialists)' if mode == 'multi' else 'single agent'}",
-        f"Model: {config.MODEL} (effort {config.EFFORT})",
+        f"Provider and model: {config.PROVIDER} / {config.MODEL}",
         f"Overall: {passed}/{len(rows)} = {passed / len(rows):.0%}",
         f"Correct answers: {sum(x[2] for x in answer_rows)}/{len(answer_rows)}",
         f"Correct refusals: {sum(x[2] for x in refuse_rows)}/{len(refuse_rows)}",
@@ -80,18 +80,18 @@ def full_eval(mode: str) -> None:
         summary.append(f"Router accuracy: {route_hits}/{len(rows)} = {route_hits / len(rows):.0%}")
     summary += [
         f"Avg latency: {sum(latencies) / len(latencies) / 1000:.1f} s",
-        f"Tokens in/out: {total_in}/{total_out} (approx. cost USD {cost:.3f})",
+        f"Tokens in/out: {total_in}/{total_out} (approx. cost USD {cost:.3f}{", paid-tier equivalent" if config.PROVIDER == "gemini" else ""})",
     ]
     print("\n" + "\n".join(summary))
 
     header = "| # | Question | Expected | Route | Result | Answer |" if mode == "multi" else "| # | Question | Expected | Result | Answer |"
-    lines = [f"# Evaluation results ({mode})", "", *[f"- {s}" for s in summary], "",
+    lines = [f"# Evaluation results ({config.PROVIDER}, {mode})", "", *[f"- {s}" for s in summary], "",
              header, "|" + "---|" * (header.count("|") - 1)]
     for q, r, ok, route_ok in rows:
         answer = r["answer"].replace("|", "/").replace("\n", " ")
         route_cell = f" {r['route']}{'' if route_ok else ' ✗'} |" if mode == "multi" else ""
         lines.append(f"| {q['id']} | {q['question']} | {q['expect']} |{route_cell} {'PASS' if ok else 'FAIL'} | {answer} |")
-    out = Path(__file__).parent / f"results_{mode}.md"
+    out = Path(__file__).parent / f"results_{config.PROVIDER}_{mode}.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Saved {out.relative_to(config.ROOT)}")
 

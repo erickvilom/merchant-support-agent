@@ -13,6 +13,7 @@ def log_request(question: str, result: dict, mode: str) -> None:
     record = {
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "mode": mode,                                   # "single" agent or "multi" agent
+        "provider": config.PROVIDER,
         "model": config.MODEL,
         "route": result.get("route"),
         "question": question,

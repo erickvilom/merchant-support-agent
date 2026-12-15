@@ -2,7 +2,8 @@
 import json
 from types import SimpleNamespace as NS
 
-from src import agent, config
+from src import agent, config, llm
+from src.llm_anthropic import AnthropicProvider
 
 
 class FakeMessages:
@@ -23,7 +24,7 @@ class FakeMessages:
 
 def run_with(final_answer, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(agent, "_client", NS(beta=NS(messages=FakeMessages(final_answer))))
+    monkeypatch.setattr(llm, "_provider", AnthropicProvider(client=NS(beta=NS(messages=FakeMessages(final_answer)))))
     return agent.ask("How many days do I have to answer a chargeback?")
 
 
