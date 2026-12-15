@@ -1,5 +1,7 @@
 # Merchant Support Agent
 
+🇬🇧 English · 🇲🇽 [Español](README.es.md)
+
 A small, end-to-end **multi-agent** AI support assistant for card-payment merchants. A router agent sends each question to a specialist agent (disputes, settlements, terminals, onboarding and online payments). The specialists answer from documentation, look up settlement status and open support tickets. It is built to show the core pieces of a production AI system: **agent orchestration, RAG, tool use, an MCP server, guardrails, evaluation, observability and deployment (API + Docker)**.
 
 > All documents and data in this repo are **fictional samples** written for this demo. They are not the policies, prices or data of any real company.
@@ -47,7 +49,7 @@ flowchart LR
 | Evaluation | `eval/run_eval.py`, `eval/questions.json` | 11 answerable questions (EN/ES) and 4 that must be refused (out of scope, not in docs, personal data request, prompt injection). Each question also has its accepted route(s). Deterministic scoring, no LLM judge. |
 | Observability | `src/observability.py` | One JSON line per request (route, latency, tokens, tools, refusals, guardrail blocks) and a summary: answer and refusal rates, p50/p95 latency, cost per request, traffic by route. |
 | Deployment | `src/api.py`, `Dockerfile` | FastAPI: `POST /ask`, `GET /health`, `GET /metrics`, `GET /dashboard`. The image builds the vector index at build time and has a health check. |
-| Tests | `tests/` | 22 tests that run with no API key: guardrails, tools, MCP server, agent loop, router and specialists, API and metrics, and both AI providers (fake clients). |
+| Tests | `tests/` | 23 tests that run with no API key: guardrails, tools, MCP server, agent loop, router and specialists, API and metrics, and both AI providers (fake clients). |
 
 ## How to run
 
@@ -63,7 +65,7 @@ cp .env.example .env               # Windows: copy .env.example .env   then past
 ```
 
 ```bash
-python -m pytest -q                         # 22 tests, free
+python -m pytest -q                         # 23 tests, free
 python -m src.retriever                     # build the vector index (first run downloads the ~80 MB embedding model)
 python -m eval.run_eval --retrieval         # retrieval-only eval, free
 python -m src.ask "How many days do I have to respond to a chargeback?"
@@ -99,7 +101,7 @@ Add this to `claude_desktop_config.json` (use your own paths):
 
 ## Results
 
-**Retrieval (free, no LLM):** the right document appears in the top 4 results for 8 of 9 document questions (89%). The miss is a Spanish question about a document written in English (see Limitations). The agents are instructed to search again in the other language when the first search finds nothing useful (to be confirmed by the full evaluation).
+**Retrieval (free, no LLM):** the right document appears in the top 4 results for 8 of 9 document questions (89%). The miss is a Spanish question about a document written in English (see Limitations). The agents are instructed to search again in the other language when the first search finds nothing useful.
 
 **Full evaluation (15 questions, Gemini `gemini-3.5-flash-lite`, two runs per mode, December 2026):**
 
